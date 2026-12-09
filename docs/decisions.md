@@ -82,6 +82,11 @@ Taken before Phase 0, after live checks of the Steam and GitHub APIs on 2026-12-
 | Sample | 150 posts since 2023: 75 the rule baseline calls patches and 75 it does not, at most two per game in each half, seeded ([eval](../eval/README.md)) | A random draw would be dominated by a few prolific games and would flatter the baseline |
 | Labeling | Blind, by the project owner, on a local Streamlit page; labels are committed, post texts are not | Keeps the reference independent of the models under test |
 | API access | A Claude Console account with prepaid credits, separate from the claude.ai subscription | The subscription covers the Claude apps, not API calls from the pipeline |
+| Model settings | Every model answers through the Batch API with a JSON schema and low effort; Haiku 5.5 runs without thinking, Sonnet 5.5 thinks only between tool calls (it gets none), Opus 5.5 keeps adaptive thinking, which it cannot turn off | Close to equal footing at the lowest cost |
+| No server-side fallback | Comparison runs never fall back to another model; refusals are scored as errors | A silent fallback would mix models in one column |
+| Input | The post title and its text without markup, cut at 20,000 characters, with the cut recorded per post | Bounds the cost of a few very long patch notes; the record shows how often it happens |
+| Idempotence | Results go to bronze `llm_labels` keyed by post, model, prompt version and text hash; reruns only send what is missing or failed | No post is paid for twice |
+| Cost guard | `pop-patch llm run` needs `--budget-usd` and refuses to submit above it; estimates before any call: about US$ 1.80 to score Haiku, Sonnet and Opus on the 150 posts, about US$ 2.90 for Haiku on all 26,633 posts since 2023 | Stays inside R$ 50 a month |
 
 ## Repository
 

@@ -14,3 +14,15 @@ uv run --group app streamlit run app/labeling.py
 ```
 
 The post texts come from local bronze data (`data/labels/texts.parquet`, written with the sample) and are not committed.
+
+Scoring the models, once the labels exist and the Claude Console credentials are set (`ant auth login` or `ANTHROPIC_API_KEY`):
+
+```bash
+uv run pop-patch llm estimate --model opus
+uv run pop-patch llm run --model haiku --budget-usd 0.10
+uv run pop-patch llm run --model sonnet --budget-usd 1
+uv run pop-patch llm run --model opus --budget-usd 3
+uv run pop-patch llm report
+```
+
+`report` writes `results.md` with patch precision and recall for the rule baseline and each model, plus category, size, change type and balance direction scores and the cost per 1,000 posts.
