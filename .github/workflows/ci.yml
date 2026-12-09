@@ -25,3 +25,7 @@ jobs:
       - run: uv run ruff check
       - run: uv run ruff format --check
       - run: uv run pytest
+      - run: cp -r tests/fixtures/data "$RUNNER_TEMP/data" && mkdir -p "$RUNNER_TEMP/data/gold"
+      - run: uv run dbt build --project-dir dbt --profiles-dir dbt
+        env:
+          POP_PATCH_DATA_DIR: ${{ runner.temp }}/data

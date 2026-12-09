@@ -11,13 +11,15 @@ build/
 .ipynb_checkpoints/
 
 .env
-data/
+/data/
+tests/fixtures/data/gold/
 *.duckdb
 *.duckdb.wal
 
 dbt/target/
 dbt/logs/
 dbt/dbt_packages/
+dbt/.user.yml
 
 .claude/settings.local.json
 .DS_Store

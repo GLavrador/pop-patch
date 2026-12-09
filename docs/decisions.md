@@ -23,7 +23,7 @@ Taken before Phase 0, after live checks of the Steam and GitHub APIs on 2026-12-
 | Topic | Decision | Why |
 |---|---|---|
 | Language and tooling | Python 3.13, uv, ruff, pytest | |
-| Modeling | dbt-core 1.12 with dbt-duckdb 1.11 | Both support Python 3.13; dbt v2 is still a release candidate |
+| Modeling | dbt-core 1.12 with dbt-duckdb 1.11 | Both support Python 3.13. dbt v2 is out (package `dbt` 2.0), but its built-in DuckDB adapter is still in beta and lacks dbt-duckdb features used here (see Phase 3) |
 | Raw storage | Append-only Parquet under `data/bronze/<source>/ingest_date=YYYY-MM-DD/<run_id>.parquet` | Re-runs never duplicate: silver deduplicates and incremental state comes from bronze |
 | Warehouse | DuckDB locally; the app reads Parquet exported by dbt | DuckDB allows a single writer and locks the file on Windows |
 | Product | Streamlit | AI search needs a server; static site generators do not fit |
@@ -62,6 +62,17 @@ Taken before Phase 0, after live checks of the Steam and GitHub APIs on 2026-12-
 | Runner access | Manual `steam-smoke` workflow collects one game from a GitHub runner | Confirms early that Steam answers GitHub's IP ranges; the first run collected 47 calls with no error |
 | Catalog size | 125 games instead of 150: every candidate that passes the rules, plus the spike games and three games requested by the project owner ([catalog](catalog.md)) | Keeping the rules (at least 12 announcements a year) matters more than the round number; the collector is incremental, so the catalog can grow later |
 | First review day | The rules use the first review from the store histogram, not the store release date | The release date moves to the 1.0 launch when a game leaves early access (Valheim, Palworld, Enshrouded) |
+
+## Phase 3: dbt models
+
+| Topic | Decision | Why |
+|---|---|---|
+| dbt version | Stay on dbt-core 1.12 with dbt-duckdb 1.11 | The models read bronze Parquet through `external_location` and export gold with the `external` materialization; the v2 DuckDB adapter is beta and does not cover all of dbt-duckdb yet |
+| Layers | Silver views keep the latest fetch per key; gold tables are written as Parquet to `data/gold/` for the app | Bronze stays append-only, and the app reads files instead of the DuckDB file dbt holds open |
+| Time zone | The DuckDB session runs in UTC | Announcement timestamps must fall on the same UTC days as the review counts |
+| Patch days | All patch announcements of a game on one UTC day form one patch day; the `patchnotes` tag or the title rules mark a patch until Phase 4 | Hotfixes posted on the same day would otherwise duplicate windows |
+| Patch windows | For 7, 14 and 30 days: before is the N days before the patch day, after is the patch day and the N - 1 days that follow; a window is complete when every day has data; other patch days inside the window are counted | The spike numbers (Helldivers 2: +16.11 points for patch 1.001.100, -8.13 for the PSN post) come out the same |
+| Tests | 28 data tests and 3 unit tests; CI builds everything on small bronze fixtures | `dbt build` passing is the Phase 3 done criterion |
 
 ## Repository
 

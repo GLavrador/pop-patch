@@ -1,0 +1,65 @@
+version: 2
+
+models:
+  - name: stg_apps
+    columns:
+      - name: appid
+        data_tests: [unique, not_null]
+
+  - name: stg_news
+    columns:
+      - name: gid
+        data_tests: [unique, not_null]
+      - name: appid
+        data_tests: [not_null]
+      - name: published_at
+        data_tests: [not_null]
+
+  - name: stg_review_days
+    columns:
+      - name: review_day_key
+        data_tests: [unique, not_null]
+      - name: total
+        data_tests:
+          - not_null
+          - between: {arguments: {min_value: 0, max_value: 10000000}}
+
+unit_tests:
+  - name: stg_news_strips_markup_and_flags_patches
+    model: stg_news
+    given:
+      - input: source('bronze', 'news')
+        format: sql
+        rows: |
+          select
+              '1' as gid,
+              10 as appid,
+              'Patch 1.2.3' as title,
+              'https://example.com/1' as url,
+              '[h1]Fixes[/h1][list][*]Crash on launch[/list][img src="{STEAM_CLAN_IMAGE}/a.png"][/img]'
+                  as contents,
+              ['patchnotes'] as tags,
+              timestamptz '2024-01-01 01:30:00+00' as "date",
+              timestamptz '2024-01-02 00:00:00+00' as fetched_at
+          union all
+          select
+              '2',
+              10,
+              'Summer Sale',
+              'https://example.com/2',
+              '<p>50% off</p>{STEAM_CLAN_IMAGE}/a/b.png',
+              []::varchar[],
+              timestamptz '2024-01-01 23:30:00+00',
+              timestamptz '2024-01-02 00:00:00+00'
+    expect:
+      rows:
+        - gid: "1"
+          body: "Fixes Crash on launch"
+          has_patchnotes_tag: true
+          title_looks_like_patch: true
+          published_day: "2024-01-01"
+        - gid: "2"
+          body: "50% off"
+          has_patchnotes_tag: false
+          title_looks_like_patch: false
+          published_day: "2024-01-01"
