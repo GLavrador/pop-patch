@@ -151,6 +151,30 @@ def collect_reviews(
         run.rows["review_days"] += store.append("review_days", rows)
 
 
+def review_progress(
+    store: BronzeStore, appids: list[int], start: date = START, today: date | None = None
+) -> tuple[int, int]:
+    last = (today or utc_now().date()) - timedelta(days=1)
+    with store.connect() as db:
+        first_days = dict(
+            db.execute(
+                "SELECT appid, arg_max(first_review_day, fetched_at) FROM apps GROUP BY appid"
+            ).fetchall()
+        )
+        stored = dict(
+            db.execute(
+                "SELECT appid, count(DISTINCT day) FROM review_days GROUP BY appid"
+            ).fetchall()
+        )
+    done = expected = 0
+    for appid in appids:
+        first = max(start, first_days.get(appid) or start)
+        days = max((last - first).days + 1, 0)
+        expected += days
+        done += min(stored.get(appid, 0), days)
+    return done, expected
+
+
 def finish_run(store: BronzeStore, run: Run, client: SteamClient, games: int) -> None:
     store.append(
         "runs",

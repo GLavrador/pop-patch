@@ -11,6 +11,7 @@ uv runs as `python -m uv` on this Windows machine.
 - Lint and format: `python -m uv run ruff check --fix` and `python -m uv run ruff format`
 - CLI: `python -m uv run pop-patch --help`
 - Collect into bronze: `python -m uv run pop-patch collect all` (narrow with `--appid`, `--cohort`, `--start`; `--rate` defaults to 1 request per second). Long runs go in the background; they resume where they stopped.
+- Collection progress: `python -m uv run pop-patch status`
 
 ## Code
 

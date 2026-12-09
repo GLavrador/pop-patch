@@ -33,6 +33,12 @@ def test_rows_keep_their_schema_across_files(tmp_path):
     assert all(ingest_date is not None for *_, ingest_date in rows)
 
 
+def test_append_leaves_no_partial_file(tmp_path):
+    ParquetBronze(tmp_path).append("news", [news_row("1", [])])
+
+    assert [path.suffix for path in tmp_path.rglob("*") if path.is_file()] == [".parquet"]
+
+
 def test_appending_nothing_writes_no_file(tmp_path):
     assert ParquetBronze(tmp_path).append("news", []) == 0
     assert not list(tmp_path.rglob("*.parquet"))

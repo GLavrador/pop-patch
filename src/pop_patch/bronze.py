@@ -1,3 +1,4 @@
+import os
 import uuid
 from datetime import UTC, datetime
 from pathlib import Path
@@ -86,7 +87,10 @@ class ParquetBronze:
         folder = self.root / source / f"ingest_date={datetime.now(UTC):%Y-%m-%d}"
         folder.mkdir(parents=True, exist_ok=True)
         table = pa.Table.from_pylist(rows, schema=SCHEMAS[source])
-        pq.write_table(table, folder / f"{uuid.uuid4().hex}.parquet")
+        path = folder / f"{uuid.uuid4().hex}.parquet"
+        partial = path.with_suffix(".partial")
+        pq.write_table(table, partial)
+        os.replace(partial, path)
         return len(rows)
 
     def connect(self) -> duckdb.DuckDBPyConnection:
