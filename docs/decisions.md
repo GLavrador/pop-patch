@@ -52,6 +52,15 @@ Taken before Phase 0, after live checks of the Steam and GitHub APIs on 2026-12-
 | Review bombing | Detected from the data: volume spikes, later edits and several windows | Valve's off-topic filter did not flag the Helldivers 2 PSN wave |
 | Patch detection baseline | `patchnotes` tag plus title rules | 82% precision and 82% recall on 30 labeled posts; the tag alone misses 36% of patches |
 
+## Phase 2: bronze ingestion
+
+| Topic | Decision | Why |
+|---|---|---|
+| Sources | `apps` (refreshed weekly, with the first review day from the store histogram), `news` (incremental from the newest stored post with a 7-day overlap, new `gid`s only), `review_days` (missing days plus the last 3), `runs` (one row per run with calls, rows and errors) | A second run fetches only what is new or may have changed |
+| Failures | A failing game is logged in the run and the others continue; the command exits with code 1 when any error happened | A long backfill should not stop for one game |
+| Storage interface | Collectors write through a two-method store (`append`, `connect`) | Phase 7 can swap local Parquet for MotherDuck without touching them |
+| Runner access | Manual `steam-smoke` workflow collects one game from a GitHub runner | Confirms early that Steam answers GitHub's IP ranges |
+
 ## Repository
 
 | Topic | Decision |

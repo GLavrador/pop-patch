@@ -16,6 +16,7 @@ def test_app_details_parses_release_date_and_genres(make_client):
                 "is_free": False,
                 "release_date": {"coming_soon": False, "date": "8 Feb, 2024"},
                 "genres": [{"id": "1", "description": "Action"}],
+                "categories": [{"id": 9, "description": "Online Co-op"}],
             },
         }
     }
@@ -28,6 +29,7 @@ def test_app_details_parses_release_date_and_genres(make_client):
     assert details.name == "HELLDIVERS™ 2"
     assert details.release_date == date(2024, 2, 8)
     assert details.genres == ["Action"]
+    assert details.categories == ["Online Co-op"]
 
 
 def test_app_details_is_none_when_store_has_no_data(make_client):

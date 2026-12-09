@@ -2,7 +2,7 @@
 
 Which update saved a game, and which one sank it? pop-patch lines up the patch notes of Steam games with how players review them over time.
 
-> Status: Phase 0, foundation. The roadmap and the decisions behind it are in [docs/decisions.md](docs/decisions.md).
+> Status: Phase 2, bronze ingestion. The Phase 1 spike ended in a go ([verdict](docs/spike/README.md)); the roadmap and the decisions behind it are in [docs/decisions.md](docs/decisions.md).
 
 ## Questions
 
