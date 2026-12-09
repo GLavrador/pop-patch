@@ -42,6 +42,16 @@ Taken before Phase 0, after live checks of the Steam and GitHub APIs on 2026-12-
 | Embeddings | Local model (fastembed), hybrid search in DuckDB | No cost |
 | Public AI search | Global daily cap, per-session limit, answer cache, Console spend limit | A public app lets anyone spend the API budget |
 
+## After the Phase 1 spike
+
+| Topic | Decision | Why |
+|---|---|---|
+| Verdict | Go, with the per-day count design | Four of five criteria met; the missed one assumed the store histogram counts the same reviews as the API ([spike](spike/README.md)) |
+| Validating the review series | Daily sums against the API's own monthly totals; the store histogram is a sanity check only | For paid games the histogram counts Steam purchases only, and it still counts reviews deleted later |
+| Small-month shortcut | Dropped unless smaller games join the catalog | None of the 415 game-months in the spike had 100 reviews or fewer |
+| Review bombing | Detected from the data: volume spikes, later edits and several windows | Valve's off-topic filter did not flag the Helldivers 2 PSN wave |
+| Patch detection baseline | `patchnotes` tag plus title rules | 82% precision and 82% recall on 30 labeled posts; the tag alone misses 36% of patches |
+
 ## Repository
 
 | Topic | Decision |
