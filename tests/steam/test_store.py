@@ -64,6 +64,19 @@ def test_review_histogram_parses_monthly_rollups(make_client):
     assert histogram.recent[0].recommendations_up == 18
 
 
+def test_review_histogram_is_none_for_a_game_without_reviews(make_client):
+    payload = {
+        "success": 1,
+        "results": {"start_date": None, "end_date": None, "rollup_type": "week", "recent": []},
+    }
+
+    histogram = fetch_review_histogram(
+        make_client(lambda request: httpx.Response(200, json=payload)), 1422450
+    )
+
+    assert histogram is None
+
+
 @pytest.mark.parametrize(
     ("text", "expected"),
     [

@@ -72,6 +72,7 @@ def fetch_review_histogram(client: SteamClient, appid: int) -> ReviewHistogram |
     payload = client.get_json(
         HISTOGRAM_URL.format(appid=appid), {"l": "english", "review_score_preference": 0}
     )
-    if not payload.get("success"):
+    results = payload.get("results") or {}
+    if not payload.get("success") or results.get("start_date") is None:
         return None
-    return ReviewHistogram.model_validate(payload["results"])
+    return ReviewHistogram.model_validate(results)
