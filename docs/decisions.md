@@ -14,7 +14,7 @@ Taken before Phase 0, after live checks of the Steam and GitHub APIs on 2026-12-
 | Patch detection baseline | `patchnotes` tag plus title rules; AI classification in Phase 4 | The tag misses large updates (Helldivers 2 "Wings of Annihilation: 8.0.0" has none) |
 | Undocumented store endpoints | `api/appdetails` and `appreviewhistogram` only for metadata and cross-checks | They can disappear the way `appreviews` did |
 | Steam key | None | Both APIs work anonymously; the key that raises the limit exists only for the studio that owns the game |
-| Request rate | 1 request per second by default, backoff on HTTP 429 with `Retry-After`, resumable runs; measured in the Phase 1 spike | The anonymous limit is not published; the terms cap usage at 100,000 calls per day |
+| Request rate | 1 request per second by default (at most 86,400 calls a day), backoff on HTTP 429 with `Retry-After`, resumable runs | The anonymous limit is not published and the terms cap usage at 100,000 calls per day; the spike saw no throttling up to 2 requests per second on either endpoint ([rate limits](spike/rate-limits.md)) |
 | Window and catalog | From 2023-01-01 (or release) to yesterday in UTC days; 10 games in the spike, 150 in Phase 2 | A 150-game backfill is about 216,000 calls, two to five days of collection |
 | Count drift | Each run re-reads the last 3 days | Deleted reviews disappear and edited reviews can flip their vote |
 
