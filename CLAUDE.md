@@ -10,6 +10,7 @@ uv runs as `python -m uv` on this Windows machine.
 - Tests: `python -m uv run pytest`
 - Lint and format: `python -m uv run ruff check --fix` and `python -m uv run ruff format`
 - CLI: `python -m uv run pop-patch --help`
+- Collect into bronze: `python -m uv run pop-patch collect all` (narrow with `--appid`, `--cohort`, `--start`; `--rate` defaults to 1 request per second). Long runs go in the background; they resume where they stopped.
 
 ## Code
 
@@ -20,6 +21,7 @@ uv runs as `python -m uv` on this Windows machine.
 ## Data rules
 
 - Never commit `data/`, `.env` or `*.duckdb`.
+- Bronze is append-only Parquet in `data/bronze/<source>/ingest_date=YYYY-MM-DD/`. Never rewrite it; later layers deduplicate.
 - Never store or log Steam author fields (`author.*`, including `steamid`). Reviews are kept as per-game daily counts.
 - GetAppReviews always uses `languages=["all"]`, `purchase_type=1` and `filter_offtopic_activity=false`.
 - Never imply affiliation with Valve or Steam.

@@ -32,6 +32,7 @@ class AppDetails(BaseModel):
     release_date_text: str
     release_date: date | None
     genres: list[str]
+    categories: list[str] = []
 
 
 def parse_release_date(text: str) -> date | None:
@@ -46,7 +47,7 @@ def parse_release_date(text: str) -> date | None:
 def fetch_app_details(client: SteamClient, appid: int) -> AppDetails | None:
     payload = client.get_json(
         APPDETAILS_URL,
-        {"appids": appid, "l": "english", "filters": "basic,release_date,genres"},
+        {"appids": appid, "l": "english", "filters": "basic,release_date,genres,categories"},
     )
     entry = payload.get(str(appid)) or {}
     if not entry.get("success"):
@@ -63,6 +64,7 @@ def fetch_app_details(client: SteamClient, appid: int) -> AppDetails | None:
         release_date_text=text,
         release_date=parse_release_date(text),
         genres=[genre["description"] for genre in data.get("genres", [])],
+        categories=[category["description"] for category in data.get("categories", [])],
     )
 
 

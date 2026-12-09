@@ -1,0 +1,23 @@
+name: steam-smoke
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --locked
+      - run: >-
+          uv run pop-patch collect all
+          --appid 548430
+          --start 2026-11-01
+          --data-dir "${{ runner.temp }}/data"
