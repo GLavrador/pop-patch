@@ -15,7 +15,7 @@ Taken before Phase 0, after live checks of the Steam and GitHub APIs on 2026-12-
 | Undocumented store endpoints | `api/appdetails` and `appreviewhistogram` only for metadata and cross-checks | They can disappear the way `appreviews` did |
 | Steam key | None | Both APIs work anonymously; the key that raises the limit exists only for the studio that owns the game |
 | Request rate | 1 request per second by default (at most 86,400 calls a day), backoff on HTTP 429 with `Retry-After`, resumable runs | The anonymous limit is not published and the terms cap usage at 100,000 calls per day; the spike saw no throttling up to 2 requests per second on either endpoint ([rate limits](spike/rate-limits.md)) |
-| Window and catalog | From 2023-01-01 (or release) to yesterday in UTC days; 10 games in the spike, 150 in Phase 2 | A 150-game backfill is about 216,000 calls, two to five days of collection |
+| Window and catalog | From 2023-01-01 (or release) to yesterday in UTC days; 10 games in the spike, 125 in Phase 2 (the target was 150; see below) | A 150-game backfill is about 216,000 calls, two to five days of collection |
 | Count drift | Each run re-reads the last 3 days | Deleted reviews disappear and edited reviews can flip their vote |
 
 ## Stack
@@ -59,7 +59,9 @@ Taken before Phase 0, after live checks of the Steam and GitHub APIs on 2026-12-
 | Sources | `apps` (refreshed weekly, with the first review day from the store histogram), `news` (incremental from the newest stored post with a 7-day overlap, new `gid`s only), `review_days` (missing days plus the last 3), `runs` (one row per run with calls, rows and errors) | A second run fetches only what is new or may have changed |
 | Failures | A failing game is logged in the run and the others continue; the command exits with code 1 when any error happened | A long backfill should not stop for one game |
 | Storage interface | Collectors write through a two-method store (`append`, `connect`) | Phase 7 can swap local Parquet for MotherDuck without touching them |
-| Runner access | Manual `steam-smoke` workflow collects one game from a GitHub runner | Confirms early that Steam answers GitHub's IP ranges |
+| Runner access | Manual `steam-smoke` workflow collects one game from a GitHub runner | Confirms early that Steam answers GitHub's IP ranges; the first run collected 47 calls with no error |
+| Catalog size | 125 games instead of 150: every candidate that passes the rules, plus the spike games and three games requested by the project owner ([catalog](catalog.md)) | Keeping the rules (at least 12 announcements a year) matters more than the round number; the collector is incremental, so the catalog can grow later |
+| First review day | The rules use the first review from the store histogram, not the store release date | The release date moves to the 1.0 launch when a game leaves early access (Valheim, Palworld, Enshrouded) |
 
 ## Repository
 
