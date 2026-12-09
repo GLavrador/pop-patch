@@ -1,0 +1,22 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "labeling",
+      "runtimeExecutable": "python",
+      "runtimeArgs": [
+        "-m",
+        "uv",
+        "run",
+        "--group",
+        "app",
+        "streamlit",
+        "run",
+        "app/labeling.py",
+        "--server.port",
+        "8501"
+      ],
+      "port": 8501
+    }
+  ]
+}
