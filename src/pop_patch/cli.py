@@ -16,9 +16,11 @@ from pop_patch.collect import (
     finish_run,
     review_progress,
 )
+from pop_patch.llm_cli import llm_app
 from pop_patch.steam.http import SteamClient
 
 app = typer.Typer(help="pop-patch command line.", no_args_is_help=True)
+app.add_typer(llm_app, name="llm")
 
 
 class Target(StrEnum):

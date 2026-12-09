@@ -53,6 +53,26 @@ SCHEMAS = {
             *STAMP,
         ]
     ),
+    "llm_labels": pa.schema(
+        [
+            ("gid", pa.string()),
+            ("model", pa.string()),
+            ("prompt_version", pa.string()),
+            ("text_hash", pa.string()),
+            ("truncated", pa.bool_()),
+            ("category", pa.string()),
+            ("size", pa.string()),
+            ("change_types", pa.list_(pa.string())),
+            ("balance_direction", pa.string()),
+            ("evidence", pa.string()),
+            ("input_tokens", pa.int64()),
+            ("output_tokens", pa.int64()),
+            ("stop_reason", pa.string()),
+            ("error", pa.string()),
+            ("batch_id", pa.string()),
+            *STAMP,
+        ]
+    ),
     "runs": pa.schema(
         [
             ("run_id", pa.string()),
