@@ -5,7 +5,22 @@ from pydantic import BaseModel
 from pop_patch.steam.http import STORE_BASE, SteamClient
 
 APPDETAILS_URL = f"{STORE_BASE}/api/appdetails"
+HISTOGRAM_URL = f"{STORE_BASE}/appreviewhistogram/{{appid}}"
 RELEASE_DATE_FORMATS = ("%d %b, %Y", "%b %d, %Y", "%d %B, %Y", "%B %d, %Y")
+
+
+class HistogramBucket(BaseModel):
+    date: datetime
+    recommendations_up: int
+    recommendations_down: int
+
+
+class ReviewHistogram(BaseModel):
+    start_date: datetime
+    end_date: datetime
+    rollup_type: str
+    rollups: list[HistogramBucket]
+    recent: list[HistogramBucket] = []
 
 
 class AppDetails(BaseModel):
@@ -49,3 +64,12 @@ def fetch_app_details(client: SteamClient, appid: int) -> AppDetails | None:
         release_date=parse_release_date(text),
         genres=[genre["description"] for genre in data.get("genres", [])],
     )
+
+
+def fetch_review_histogram(client: SteamClient, appid: int) -> ReviewHistogram | None:
+    payload = client.get_json(
+        HISTOGRAM_URL.format(appid=appid), {"l": "english", "review_score_preference": 0}
+    )
+    if not payload.get("success"):
+        return None
+    return ReviewHistogram.model_validate(payload["results"])

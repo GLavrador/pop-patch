@@ -3,7 +3,7 @@ from datetime import date
 import httpx
 import pytest
 
-from pop_patch.steam.store import fetch_app_details, parse_release_date
+from pop_patch.steam.store import fetch_app_details, fetch_review_histogram, parse_release_date
 
 
 def test_app_details_parses_release_date_and_genres(make_client):
@@ -34,6 +34,32 @@ def test_app_details_is_none_when_store_has_no_data(make_client):
     client = make_client(lambda request: httpx.Response(200, json={"1": {"success": False}}))
 
     assert fetch_app_details(client, 1) is None
+
+
+def test_review_histogram_parses_monthly_rollups(make_client):
+    payload = {
+        "success": 1,
+        "results": {
+            "start_date": 1707350400,
+            "end_date": 1796774400,
+            "weeks": [],
+            "rollup_type": "month",
+            "rollups": [
+                {"date": 1706745600, "recommendations_up": 119827, "recommendations_down": 40360}
+            ],
+            "recent": [{"date": 1796774400, "recommendations_up": 18, "recommendations_down": 25}],
+        },
+    }
+
+    histogram = fetch_review_histogram(
+        make_client(lambda request: httpx.Response(200, json=payload)), 553850
+    )
+
+    assert histogram is not None
+    assert histogram.start_date.date() == date(2024, 2, 8)
+    assert histogram.rollups[0].date.date() == date(2024, 2, 1)
+    assert histogram.rollups[0].recommendations_down == 40360
+    assert histogram.recent[0].recommendations_up == 18
 
 
 @pytest.mark.parametrize(
