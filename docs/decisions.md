@@ -74,6 +74,15 @@ Taken before Phase 0, after live checks of the Steam and GitHub APIs on 2026-12-
 | Patch windows | For 7, 14 and 30 days: before is the N days before the patch day, after is the patch day and the N - 1 days that follow; a window is complete when every day has data; other patch days inside the window are counted | The spike numbers (Helldivers 2: +16.11 points for patch 1.001.100, -8.13 for the PSN post) come out the same |
 | Tests | 28 data tests and 3 unit tests; CI builds everything on small bronze fixtures | `dbt build` passing is the Phase 3 done criterion |
 
+## Phase 4: reference labels
+
+| Topic | Decision | Why |
+|---|---|---|
+| Taxonomy | Category (patch, event or promotion, roadmap or dev blog, other); for patches a size, the change types present (balance, content, fix, performance, monetization, ui) and the balance direction (buffs, nerfs, mixed), defined once in `src/pop_patch/annotations.py` | The labeling page and the model prompts read the same definitions |
+| Sample | 150 posts since 2023: 75 the rule baseline calls patches and 75 it does not, at most two per game in each half, seeded ([eval](../eval/README.md)) | A random draw would be dominated by a few prolific games and would flatter the baseline |
+| Labeling | Blind, by the project owner, on a local Streamlit page; labels are committed, post texts are not | Keeps the reference independent of the models under test |
+| API access | A Claude Console account with prepaid credits, separate from the claude.ai subscription | The subscription covers the Claude apps, not API calls from the pipeline |
+
 ## Repository
 
 | Topic | Decision |
