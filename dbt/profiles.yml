@@ -1,0 +1,10 @@
+pop_patch:
+  target: dev
+  outputs:
+    dev:
+      type: duckdb
+      path: "{{ env_var('POP_PATCH_DATA_DIR', 'data') }}/pop_patch.duckdb"
+      external_root: "{{ env_var('POP_PATCH_DATA_DIR', 'data') }}/gold"
+      threads: 4
+      settings:
+        TimeZone: UTC

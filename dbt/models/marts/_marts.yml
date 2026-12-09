@@ -1,0 +1,88 @@
+version: 2
+
+models:
+  - name: dim_games
+    columns:
+      - name: appid
+        data_tests: [unique, not_null]
+
+  - name: fct_reviews_daily
+    columns:
+      - name: review_day_key
+        data_tests: [unique, not_null]
+      - name: appid
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_games'), field: appid}}
+      - name: share_positive
+        data_tests:
+          - between: {arguments: {min_value: 0, max_value: 1}}
+      - name: share_positive_7d
+        data_tests:
+          - between: {arguments: {min_value: 0, max_value: 1}}
+      - name: share_positive_28d
+        data_tests:
+          - between: {arguments: {min_value: 0, max_value: 1}}
+
+  - name: fct_announcements
+    columns:
+      - name: gid
+        data_tests: [unique, not_null]
+      - name: appid
+        data_tests:
+          - relationships: {arguments: {to: ref('dim_games'), field: appid}}
+
+  - name: fct_patches
+    columns:
+      - name: patch_key
+        data_tests: [unique, not_null]
+
+  - name: fct_patch_windows
+    columns:
+      - name: window_key
+        data_tests: [unique, not_null]
+      - name: window_days
+        data_tests:
+          - accepted_values: {arguments: {values: [7, 14, 30]}}
+      - name: share_before
+        data_tests:
+          - between: {arguments: {min_value: 0, max_value: 1}}
+      - name: share_after
+        data_tests:
+          - between: {arguments: {min_value: 0, max_value: 1}}
+
+unit_tests:
+  - name: fct_reviews_daily_rolls_over_calendar_days
+    model: fct_reviews_daily
+    given:
+      - input: ref('stg_review_days')
+        rows:
+          - {appid: 10, day: "2024-01-01", positive: 5, negative: 5, total: 10, review_day_key: "10|2024-01-01"}
+          - {appid: 10, day: "2024-01-09", positive: 10, negative: 0, total: 10, review_day_key: "10|2024-01-09"}
+    expect:
+      rows:
+        - {day: "2024-01-01", total_7d: 10, total_28d: 10, share_positive_28d: 0.5}
+        - {day: "2024-01-09", total_7d: 10, total_28d: 20, share_positive_28d: 0.75}
+
+  - name: fct_patch_windows_compares_the_days_before_and_after
+    model: fct_patch_windows
+    given:
+      - input: ref('fct_patches')
+        rows:
+          - {appid: 10, patch_day: "2024-01-10", announcements: 1}
+      - input: ref('stg_review_days')
+        format: sql
+        rows: |
+          select
+              10 as appid,
+              cast(day as date) as day,
+              case when day < date '2024-01-10' then 8 else 2 end as positive,
+              case when day < date '2024-01-10' then 2 else 8 end as negative,
+              10 as total,
+              '' as review_day_key,
+              current_timestamp as fetched_at
+          from generate_series(date '2024-01-03', date '2024-01-16', interval 1 day) as days(day)
+    expect:
+      rows:
+        - {window_days: 7, share_before: 0.8, share_after: 0.2, delta_points: -60.0, is_complete: true}
+        - {window_days: 14, share_before: 0.8, share_after: 0.2, delta_points: -60.0, is_complete: false}
+        - {window_days: 30, share_before: 0.8, share_after: 0.2, delta_points: -60.0, is_complete: false}

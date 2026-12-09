@@ -2,7 +2,7 @@
 
 Which update saved a game, and which one sank it? pop-patch lines up the patch notes of Steam games with how players review them over time.
 
-> Status: Phase 2, bronze ingestion. The Phase 1 spike ended in a go ([verdict](docs/spike/README.md)); the roadmap and the decisions behind it are in [docs/decisions.md](docs/decisions.md).
+> Status: Phase 3, dbt models, while the bronze backfill of the [125-game catalog](docs/catalog.md) runs. The Phase 1 spike ended in a go ([verdict](docs/spike/README.md)); the roadmap and the decisions behind it are in [docs/decisions.md](docs/decisions.md).
 
 ## Questions
 
@@ -28,7 +28,9 @@ Requires Python 3.13 and [uv](https://docs.astral.sh/uv/).
 ```bash
 uv sync
 uv run pytest
-uv run pop-patch --help
+uv run pop-patch collect all --appid 548430 --start 2026-11-01
+mkdir -p data/gold
+uv run dbt build --project-dir dbt --profiles-dir dbt
 ```
 
 ## Data

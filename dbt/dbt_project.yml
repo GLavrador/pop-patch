@@ -1,0 +1,32 @@
+name: pop_patch
+version: "1.0.0"
+profile: pop_patch
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+seed-paths: ["../catalog"]
+target-path: "target"
+clean-targets: ["target", "logs"]
+
+flags:
+  send_anonymous_usage_stats: false
+
+seeds:
+  pop_patch:
+    candidates:
+      +enabled: false
+    games:
+      +column_types:
+        appid: bigint
+        name: varchar
+        cohort: varchar
+        hypothesis: varchar
+
+models:
+  pop_patch:
+    staging:
+      +materialized: view
+    marts:
+      +materialized: external
+      +format: parquet
