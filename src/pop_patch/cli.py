@@ -8,7 +8,14 @@ import typer
 
 from pop_patch.bronze import ParquetBronze
 from pop_patch.catalog import load_catalog
-from pop_patch.collect import Run, collect_apps, collect_news, collect_reviews, finish_run
+from pop_patch.collect import (
+    Run,
+    collect_apps,
+    collect_news,
+    collect_reviews,
+    finish_run,
+    review_progress,
+)
 from pop_patch.steam.http import SteamClient
 
 app = typer.Typer(help="pop-patch command line.", no_args_is_help=True)
@@ -62,3 +69,30 @@ def collect(
         typer.echo(error, err=True)
     if run.errors:
         raise typer.Exit(1)
+
+
+@app.command()
+def status(
+    data_dir: Annotated[Path, typer.Option(envvar="POP_PATCH_DATA_DIR")] = Path("data"),
+    catalog: Annotated[Path, typer.Option()] = Path("catalog/games.csv"),
+) -> None:
+    store = ParquetBronze(data_dir / "bronze")
+    appids = [game.appid for game in load_catalog(catalog)]
+    with store.connect() as db:
+        apps = db.execute("SELECT count(DISTINCT appid) FROM apps").fetchone()[0]
+        posts, posted = db.execute("SELECT count(*), count(DISTINCT appid) FROM news").fetchone()
+        last = db.execute(
+            "SELECT command, strftime(finished_at AT TIME ZONE 'UTC', '%Y-%m-%d %H:%M'), calls, "
+            "throttled, len(errors) FROM runs ORDER BY finished_at DESC LIMIT 1"
+        ).fetchone()
+    done, expected = review_progress(store, appids)
+    typer.echo(f"catalog: {len(appids)} games, metadata for {apps}")
+    typer.echo(f"news: {posts:,} announcements from {posted} games")
+    share = f"{done / expected:.1%}" if expected else "-"
+    typer.echo(f"review days: {done:,} of {expected:,} ({share})")
+    if last:
+        command, finished, calls, throttled, errors = last
+        typer.echo(
+            f"last finished run: {command} at {finished} UTC, {calls:,} calls, "
+            f"{throttled} throttled, {errors} errors"
+        )
