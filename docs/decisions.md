@@ -1,0 +1,66 @@
+# Decisions
+
+Taken before Phase 0, after live checks of the Steam and GitHub APIs on 2026-12-09.
+
+## Data sources
+
+| Topic | Decision | Why |
+|---|---|---|
+| Reviews endpoint | `IUserReviewsService/GetAppReviews/v1`, anonymous, parameters in `input_json` | `store.steampowered.com/appreviews` was switched off on 2026-10-22 and now redirects to the store home page |
+| Review series | Per-game daily counts read from `query_summary` with `date_range_start` and `date_range_end`: one call per game-day | Cost does not depend on review volume (Helldivers 2 received 88,592 reviews on 2024-05-04), and no user data is stored |
+| Review text | Only small samples near patches, from Phase 4 on, with `author.*` dropped at parse time | The Steam Web API terms allow retrieving data about a user only when that user asks |
+| Review parameters | Always `languages=["all"]`, `purchase_type=1`, `filter_offtopic_activity=false` | The defaults return English only, Steam purchases only, and hide review bombs |
+| Patch notes | `ISteamNews/GetNewsForApp/v2` with `feeds=steam_community_announcements`, paged backwards with `enddate` | Works without a key; history reaches the first announcements |
+| Patch detection baseline | `patchnotes` tag plus title rules; AI classification in Phase 4 | The tag misses large updates (Helldivers 2 "Wings of Annihilation: 8.0.0" has none) |
+| Undocumented store endpoints | `api/appdetails` and `appreviewhistogram` only for metadata and cross-checks | They can disappear the way `appreviews` did |
+| Steam key | None | Both APIs work anonymously; the key that raises the limit exists only for the studio that owns the game |
+| Request rate | 1 request per second by default, backoff on HTTP 429 with `Retry-After`, resumable runs; measured in the Phase 1 spike | The anonymous limit is not published; the terms cap usage at 100,000 calls per day |
+| Window and catalog | From 2023-01-01 (or release) to yesterday in UTC days; 10 games in the spike, 150 in Phase 2 | A 150-game backfill is about 216,000 calls, two to five days of collection |
+| Count drift | Each run re-reads the last 3 days | Deleted reviews disappear and edited reviews can flip their vote |
+
+## Stack
+
+| Topic | Decision | Why |
+|---|---|---|
+| Language and tooling | Python 3.13, uv, ruff, pytest | |
+| Modeling | dbt-core 1.12 with dbt-duckdb 1.11 | Both support Python 3.13; dbt v2 is still a release candidate |
+| Raw storage | Append-only Parquet under `data/bronze/<source>/ingest_date=YYYY-MM-DD/<run_id>.parquet` | Re-runs never duplicate: silver deduplicates and incremental state comes from bronze |
+| Warehouse | DuckDB locally; the app reads Parquet exported by dbt | DuckDB allows a single writer and locks the file on Windows |
+| Product | Streamlit | AI search needs a server; static site generators do not fit |
+| Production | MotherDuck Lite and Streamlit Community Cloud, both free | No credit card needed; `duckdb` pinned to the newest version MotherDuck supports |
+| Scheduling | Daily GitHub Actions workflow with a keepalive | Scheduled workflows are disabled after 60 days without repository activity |
+
+## Applied AI
+
+| Topic | Decision | Why |
+|---|---|---|
+| Budget | R$ 50 per month | |
+| Bulk model | `claude-haiku-5-5` through the Batch API, thinking off, low effort | About US$ 5 for the first full run (22,000 announcements classified, 11,000 patches extracted) |
+| Model comparison | Rules, Haiku 5.5, Sonnet 5.5 and Opus 5.5 on the 150 labeled items only | About US$ 3 |
+| Labels | 150 stratified announcements labeled blind by the project owner | Keeps the reference independent of the models under test |
+| Cost control | Token count before each run, abort above budget, each item processed once per prompt version | |
+| Embeddings | Local model (fastembed), hybrid search in DuckDB | No cost |
+| Public AI search | Global daily cap, per-session limit, answer cache, Console spend limit | A public app lets anyone spend the API budget |
+
+## Repository
+
+| Topic | Decision |
+|---|---|
+| Language | English for code, docs, commits and pull requests |
+| Merges | Squash only, auto-merge on, branches deleted after merge |
+| `main` protection | Pull request required with no approvals, `ci` check required, applies to admins |
+| License | MIT for the code; data is not redistributed |
+
+## Roadmap
+
+| Phase | Scope | Done when |
+|---|---|---|
+| 0 | Foundation: package, CI, rules, branch protection | CI is green on `main` with one test |
+| 1 | Data spike on 10 games: client, rate probe, news quality, daily counts, charts | Go or no-go against the criteria in `docs/spike/README.md` |
+| 2 | Bronze ingestion for 150 games, run log, Actions smoke test | One command updates the catalog and a second run duplicates nothing |
+| 3 | dbt silver and gold models with tests | `dbt build` passes |
+| 4 | AI classification and change extraction, evaluated against labels | Metrics and cost per patch are documented |
+| 5 | Event study with 7, 14 and 30 day windows, bombing and promotion controls | Results hold across windows |
+| 6 | Streamlit product: game timeline, patch pages, findings, AI search, methodology | |
+| 7 | Daily automation, monitoring, deploy | |
+| 8 | Patch reception classifier with temporal validation | |
